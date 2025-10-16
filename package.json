@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "@vuepic/vue-datepicker": "^11.0.1",
+    "lodash": "^4.17.21",
+    "mitt": "^3.0.1",
+    "vue-cal": "^4.10.2",
+    "vuetify": "^3.6.9"
+  }
+}
