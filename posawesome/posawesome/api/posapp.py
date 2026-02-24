@@ -1085,6 +1085,7 @@ def create_customer(
     territory=None,
     customer_type=None,
     vehicle_plate=None,
+    custom_car_type=None,
     gender=None,
     method="create",
 ):
@@ -1105,6 +1106,7 @@ def create_customer(
                     "customer_type": customer_type,
                     "gender": gender,
                     "custom_vehicle_plate": vehicle_plate,
+                    "custom_car_type": custom_car_type, 
                 }
             )
             if customer_group:
@@ -1132,6 +1134,7 @@ def create_customer(
         customer_doc.customer_group = customer_group
         customer_doc.gender = gender
         customer_doc.custom_vehicle_plate = vehicle_plate
+        customer_doc.custom_car_type = custom_car_type
         customer_doc.save()
         if mobile_no != customer_doc.mobile_no:
             set_customer_info(customer_doc.name, "mobile_no", mobile_no)

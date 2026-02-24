@@ -71,7 +71,7 @@
                   v-model="gender"
                 ></v-select>
               </v-col>
-              <v-col cols="6">
+              <v-col cols="6" v-if="vehicle_plate_enabled">
             <v-text-field
               density="compact"
               variant="outlined"
@@ -81,6 +81,22 @@
               v-model="vehicle_plate"
             ></v-text-field>
           </v-col>
+          <v-col cols="6" v-if="car_type_enabled">
+          <v-autocomplete
+            clearable
+            density="compact"
+            variant="outlined"
+            auto-select-first
+            color="primary"
+            :label="__('Car Type')"
+            v-model="custom_car_type"
+            :items="car_types"
+            background-color="white"
+            :no-data-text="__('Car type not found')"
+            hide-details
+          />
+        </v-col>
+
 
 
               <v-col cols="6">
@@ -208,6 +224,11 @@ export default {
     gender: '',
     loyalty_points: null,
     loyalty_program: null,
+    custom_car_type: '',
+    car_types: [],
+    car_type_enabled: false,
+    vehicle_plate_enabled: false,
+
   }),
   components: {
     DatePicker
@@ -233,6 +254,7 @@ export default {
       this.loyalty_points = null;
       this.loyalty_program = null;
       this.vehicle_plate = '';
+      this.custom_car_type = '';      
 
     },
     getCustomerGroups() {
@@ -286,6 +308,28 @@ export default {
           }
         });
     },
+    getCarTypes() {
+    if (this.car_types.length > 0) return;
+    frappe.db
+      .get_list('Car Type', {
+        fields: ['name'],
+        limit: 1000,
+        order_by: 'name',
+      })
+      .then((data) => {
+        this.car_types = data.map(el => el.name);
+      });
+  },
+   checkVehiclePlateField() {
+    frappe.call({
+      method: "posawesome.api.is_vehicle_plate_enabled",
+      callback: (r) => {
+        if (r.message === true) {
+          this.vehicle_plate_enabled = true;
+        }
+      }
+    });
+    },
 
     submit_dialog() {      
       if (!this.customer_name) {
@@ -313,6 +357,8 @@ export default {
           gender: this.gender,
           method: this.customer_id ? 'update' : 'create',
           pos_profile_doc: this.pos_profile,
+          custom_car_type: this.custom_car_type,
+
         };
         frappe.call({
           method: 'posawesome.posawesome.api.posapp.create_customer',
@@ -380,6 +426,7 @@ export default {
   },
 
   created: function () {
+     this.checkVehiclePlateField();
       evntBus.on('open_update_customer', (data) => {
         this.customerDialog = true;
         if (data) {
@@ -396,12 +443,23 @@ export default {
           this.loyalty_points = data.loyalty_points;
           this.loyalty_program = data.loyalty_program;
           this.gender = data.gender;
+          this.custom_car_type = data.custom_car_type;
+
         }
       });
       // evntBus.on('register_pos_profile', (data) => {
       //   this.pos_profile = data.pos_profile;
       // });
 
+      frappe.db.exists('DocType', 'Car Type').then((exists) => {
+      if (exists) {
+        this.car_type_enabled = true;
+        this.getCarTypes();
+      } else {
+        this.car_type_enabled = false;
+      }
+    });
+   
 
       evntBus.on('register_pos_profile', (data) => {
         this.pos_profile = data.pos_profile;

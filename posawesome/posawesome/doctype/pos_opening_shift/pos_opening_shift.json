@@ -42,10 +42,8 @@
    "default": "Draft",
    "fieldname": "status",
    "fieldtype": "Select",
-   "hidden": 1,
    "label": "Status",
-   "options": "Draft\nOpen\nClosed\nCancelled",
-   "read_only": 1
+   "options": "Draft\nOpen\nClosed\nCancelled"
   },
   {
    "fieldname": "column_break_3",
@@ -124,14 +122,13 @@
    "allow_on_submit": 1,
    "fieldname": "pos_closing_shift",
    "fieldtype": "Data",
-   "label": "POS Closing Shift",
-   "read_only": 1
+   "label": "POS Closing Shift"
   }
  ],
  "is_submittable": 1,
  "links": [],
- "modified": "2022-11-22 15:04:30.555123",
- "modified_by": "Administrator",
+ "modified": "2025-10-16 23:14:09.231130",
+ "modified_by": "botek.salasah.sa@gmail.com",
  "module": "POSAwesome",
  "name": "POS Opening Shift",
  "owner": "Administrator",
@@ -178,7 +175,9 @@
    "write": 1
   }
  ],
+ "row_format": "Dynamic",
  "sort_field": "modified",
  "sort_order": "DESC",
+ "states": [],
  "track_changes": 1
 }

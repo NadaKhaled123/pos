@@ -100,12 +100,12 @@
           sortable: false,
           key: 'mode_of_payment',
         },
-        {
-          title: __('Opening Amount'),
-          key: 'amount',
-          align: 'center',
-          sortable: false,
-        },
+        // {
+        //   title: __('Opening Amount'),
+        //   key: 'amount',
+        //   align: 'center',
+        //   sortable: false,
+        // },
       ]);
       const itemsPerPage = ref(100);
       const max25chars = (v) => v.length <= 12 || 'Input too long!'; // TODO : should validate as number

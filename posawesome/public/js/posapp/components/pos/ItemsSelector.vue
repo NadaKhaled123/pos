@@ -544,18 +544,116 @@
         item = { ...item.item };
         this._add_item_common(item);
       },
-      add_item(item) {
-        
-        this._add_item_common({ ...item });
+
+      async add_item(item) {
+        try {
+          const checkedItem = await this.check_subscription({ ...item });
+          if (!checkedItem) return;
+          this._add_item_common(checkedItem);
+        } catch (err) {
+          console.warn("Item not added due to subscription restriction.");
+        }
       },
+
+      async check_subscription(item) {
+        try {
+          if (!this.customer) return item;
+          const response = await frappe.call({
+            method: 'posawesome.api.check_customer_subscription',
+            args: {
+              item_code: item.item_code,
+              customer: this.customer,
+              pos_profile: this.pos_profile.name
+            }
+          });
+
+          const result = response.message;
+          console.log("🔹 Subscription check result:", result);
+
+          if (result && result.is_allowed && result.free_item) {
+            item.is_subscription_free = true;
+            item.discount_percentage = 100;
+            item.posa_is_offer = 1;
+            item.posa_offer_applied = 1;
+            item.is_free_item = 1;
+
+            if (result.remaining !== undefined) {
+              item.remaining_uses = result.remaining;
+            }
+
+            return item;
+          }
+
+          if (result && result.is_allowed && result.discount_percentage) {
+            item.is_subscription_free = false;
+            item.discount_percentage = result.discount_percentage;
+            item.posa_is_offer = 1;
+            item.posa_offer_applied = 1;
+            item.is_free_item = 0;
+            return item;
+          }
+
+          if (result && result.is_allowed && !result.free_item) {
+            item.is_subscription_free = false;
+            item.discount_percentage = 0;
+            item.is_free_item = 0;
+            return item;
+          }
+
+          item.is_subscription_free = false;
+          item.discount_percentage = 0;
+          item.is_free_item = 0;
+          return item;
+
+        } catch (error) {
+          console.error("Subscription check failed:", error);
+          item.is_subscription_free = false;
+          item.discount_percentage = 0;
+          item.is_free_item = 0;
+          return item;
+        }
+      },
+
       _add_item_common(item) {
         if (item.has_variants) {
-          evntBus.emit("open_variants_model", { item, items: this.items });
-        } else {
-          if (!item.qty || item.qty === 1) item.qty = Math.abs(this.qty);
-          evntBus.emit("add_item", item);
-          this.qty = 1;
+            evntBus.emit("open_variants_model", { item, items: this.items });
+            return;
         }
+
+        if (!item.qty || item.qty === 1) item.qty = Math.abs(this.qty);
+
+        const existsInCart = this.items.find(
+            i => i.item_code === item.item_code && (i.is_subscription_free || i.discount_percentage === 100)
+        );
+        if (existsInCart) {
+            evntBus.emit("show_mesage", {
+                text: __("لا يمكنك اختيار نفس الصنف المجاني قبل دفع الصنف الأول"),
+                color: "warning",
+            });
+            return;
+        }
+
+        if (item.is_subscription_free || item.discount_percentage > 0) {
+            if (item.is_subscription_free) {
+                item.discount_percentage = 100;
+                item.discount_amount = 0;
+                item.discount_amount_per_item = item.rate || 0;
+                item.price_list_rate = 0;
+                item.rate = 0;
+                item.posa_is_offer = 1;
+                item.posa_offer_applied = 1;
+                item.is_free_item = 1;
+            } else {
+                item.discount_amount = (item.rate || 0) * (item.discount_percentage / 100);
+                item.discount_amount_per_item = item.discount_amount;
+                item.rate = (item.rate || 0) - item.discount_amount;
+                item.posa_is_offer = 1;
+                item.posa_offer_applied = 1;
+            }
+        }
+
+        evntBus.emit("add_item", item);
+        this.qty = 1;
       },
 
       enter_event() {

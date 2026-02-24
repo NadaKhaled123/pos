@@ -105,6 +105,7 @@ doc_events = {
     "Sales Invoice": {
         "validate": "posawesome.posawesome.api.invoice.validate",
         "before_submit": "posawesome.posawesome.api.invoice.before_submit",
+        "on_submit": "posawesome.api.on_sales_invoice_submit",
         "before_cancel": "posawesome.posawesome.api.invoice.before_cancel",
     },
     "Customer": {
@@ -112,9 +113,8 @@ doc_events = {
         "after_insert": "posawesome.posawesome.api.customer.after_insert",
     },
     "Item": {
-        "validate": "posawesome.overrides.item.add_auto_barcode"
+        "validate": "posawesome.api.before_save_item"
     }
-
 }
 
 # Scheduled Tasks
